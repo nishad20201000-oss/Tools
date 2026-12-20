@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TOOLS</title>
+<meta name="theme-color" content="#0f2233">
+<style>
+:root{color-scheme:light dark;--bg:#e8eef3;--surface:#ffffff;--text:#0f2233;--dim:#5b6b7a;--border:#cbd6df;--accent:#f5a800;--on-accent:#0f2233;--navy:#0f2233;--green6:#16a34a;--green7:#15803d;--orange:#ea580c;--amber:#f59e0b;--red:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1a28;--surface:#142c42;--text:#f2f6fa;--dim:#9db2c4;--border:#27455f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+.wrap{max-width:672px;margin:0 auto;padding:12px 12px 40px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none;min-height:2.75rem}
+input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:16px;min-height:2.75rem;outline:none}
+input:focus{border-color:var(--accent)}
+.search{padding:12px 16px;font-size:18px;font-weight:700}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;text-align:center}
+.stat{border-radius:16px;color:#fff;padding:12px 8px}
+.stat b{display:block;font-size:24px;font-weight:900;line-height:1.1}
+.stat span{font-size:12px;font-weight:700}
+.addbtn{width:100%;background:var(--accent);color:var(--on-accent);padding:12px;border-radius:16px;font-size:18px;font-weight:900;margin-top:12px}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.card{width:100%;text-align:left;background:var(--surface);border-radius:16px;padding:8px;display:flex;gap:12px;align-items:center;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:var(--navy);display:flex;align-items:center;justify-content:center;font-size:24px}
+.cardmain{flex:1;min-width:0}
+.name{font-size:18px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loc{font-weight:700;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
+.qtyrow{margin-top:4px;display:flex;gap:8px;align-items:center}
+.qtyrow b{font-weight:900}
+.empty{text-align:center;font-weight:700;font-size:18px;color:var(--dim);padding:40px 0}
+h1{font-size:24px;font-weight:900;margin:0}
+h2{font-size:18px;font-weight:900;margin:20px 0 8px}
+.locchips{display:flex;flex-wrap:wrap;gap:8px}
+.locchip{display:flex;align-items:center;gap:4px;background:var(--surface);border-radius:999px;padding:4px 4px 4px 12px;font-weight:700}
+.locchip .x{background:var(--red);color:#fff;width:32px;height:32px;min-height:32px;border-radius:999px;font-weight:900}
+.form{display:flex;flex-direction:column;gap:16px}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{padding:4px 12px;border-radius:999px;font-weight:700;background:var(--surface)}
+.chip.sel{background:var(--accent);color:var(--on-accent)}
+.photoprev{margin-bottom:8px;border-radius:12px;border:1px solid var(--border);overflow:hidden}
+.photoprev img{width:100%;height:176px;object-fit:cover;display:block}
+.photobtns{display:flex;gap:8px}
+.photobtns button{flex:1;padding:8px 12px;border-radius:12px;font-weight:700}
+.take{background:var(--navy);color:#fff}
+.gal{background:var(--surface);border:2px solid var(--navy)}
+.remove{background:var(--red);color:#fff;flex:none!important}
+.save{width:100%;background:var(--accent);color:var(--on-accent);padding:12px;border-radius:16px;font-size:18px;font-weight:900}
+.save:disabled{opacity:.5}
+.backbtn{width:100%;background:var(--surface);padding:12px;border-radius:16px;font-size:18px;font-weight:900}
+.errbanner{margin-bottom:8px;border-radius:12px;background:var(--red);color:#fff;padding:8px 12px;font-weight:700}
+.back{align-self:flex-start;background:var(--surface);padding:8px 16px;border-radius:12px;font-weight:900}
+.detail{display:flex;flex-direction:column;gap:12px}
+.titlerow{display:flex;gap:8px;align-items:center}
+.titlerow h1{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bigloc{font-size:18px;font-weight:700}
+.detailphoto img{width:100%;border-radius:16px;object-fit:cover;display:block}
+.givebtn{width:100%;background:var(--orange);color:#fff;padding:12px;border-radius:16px;font-size:18px;font-weight:900}
+.givebtn:disabled{opacity:.4}
+.inlineform{background:var(--surface);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:12px}
+.inlineform h2{margin:0}
+.givesave{width:100%;background:var(--orange);color:#fff;padding:12px;border-radius:16px;font-size:18px;font-weight:900}
+.inlineback{width:100%;background:var(--bg);padding:12px;border-radius:16px;font-weight:900}
+.histcard{background:var(--surface);border-radius:16px;padding:12px;margin-top:8px}
+.histrow{display:flex;gap:8px;align-items:center}
+.histrow .person{flex:1;font-size:18px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.histline{font-weight:700}
+.histdate{font-weight:700;color:var(--dim)}
+.returnbtn{margin-top:8px;width:100%;background:var(--green7);color:#fff;padding:8px;border-radius:12px;font-weight:900}
+.returnform{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.returnsave{width:100%;background:var(--green7);color:#fff;padding:8px;border-radius:12px;font-weight:900}
+.returnback{width:100%;background:var(--bg);padding:8px;border-radius:12px;font-weight:900}
+.editbtn{width:100%;background:var(--navy);color:#fff;padding:12px;border-radius:16px;font-size:18px;font-weight:900}
+.delbtn{width:100%;background:var(--red);color:#fff;padding:12px;border-radius:16px;font-size:18px;font-weight:900}
+.confirmrow{display:flex;gap:8px}
+.confirmrow button{flex:1;padding:12px;border-radius:16px;font-weight:900}
+.confirmrow .yes{background:var(--red);color:#fff}
+.confirmrow .no{background:var(--surface)}
+.signout{display:block;margin:28px auto 0;color:var(--dim);font-weight:700;font-size:14px;padding:8px 16px}
+.loginbox{max-width:420px;margin:8vh auto 0;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.loginbox h1{text-align:center}
+.hidden{display:none!important}
+.loading{text-align:center;font-weight:700;padding:40px 0}
+.loadfail{text-align:center;font-weight:700;color:var(--red);padding:40px 0}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div id="loginView">
+    <div class="loginbox">
+      <h1>TOOLS</h1>
+      <div><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Email"></div>
+      <div><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
+      <div class="errbanner hidden" id="loginError"></div>
+      <button class="save" id="loginBtn">Login</button>
+      <button class="backbtn hidden" id="retryBtn">Retry</button>
+      <div id="loginStatus" style="text-align:center;font-weight:700;color:var(--dim)"></div>
+    </div>
+  </div>
+  <div id="mainView" class="hidden"></div>
+</div>
+<script>
+const firebaseConfig={apiKey:"AIzaSyB4fqchRGqqsJV5O2B-4hjq22kYJi7oJ9I",authDomain:"tools-373b0.firebaseapp.com",projectId:"tools-373b0",storageBucket:"tools-373b0.firebasestorage.app",messagingSenderId:"808840272771",appId:"1:808840272771:web:53d866eab495d76d5db4b6"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let FB=null,auth=null,db=null,storage=null,uid=null,tools=[],locations=[],givings=[],unsubs=[],loaded={};
+let view={kind:'list'},search='',form=null,error='',saving=false,confirmDelete=false;
+let giveForm=null,returnForm=null;
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=s=>{if(!s)return '';const p=s.split('-');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:s};
+function givenOut(toolId){return givings.filter(g=>g.toolId===toolId).reduce((a,g)=>a+Math.max(0,(g.quantity||0)-(g.returnedQuantity||0)),0)}
+function available(t){return Math.max(0,t.quantity-givenOut(t.id))}
+function badge(t){const g=givenOut(t.id),a=available(t);
+  if(g===0)return '<span class="badge" style="background:var(--green6)">Available</span>';
+  if(a===0)return '<span class="badge" style="background:var(--orange)">Given Out</span>';
+  return '<span class="badge" style="background:var(--amber);color:var(--navy)">Partly Given</span>'}
+function sortedTools(){return[...tools].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))||String(b.id).localeCompare(String(a.id)))}
+function filtered(){const q=search.trim().toLowerCase();return sortedTools().filter(t=>!q||t.name.toLowerCase().includes(q)||(t.locationName||'').toLowerCase().includes(q))}
+function render(){const el=$('mainView');
+  if(!loaded.tools||!loaded.givings){el.innerHTML='<div class="loading">Loading…</div>';return}
+  let h=error?'<div class="errbanner" role="alert">'+esc(error)+'</div>':'';
+  if(view.kind==='list')h+=listHTML();else if(view.kind==='form')h+=formHTML();else h+=detailHTML();
+  el.innerHTML=h;bind()}
+function listHTML(){
+  const total=tools.reduce((a,t)=>a+t.quantity,0);
+  const avail=tools.reduce((a,t)=>a+available(t),0);
+  const out=tools.reduce((a,t)=>a+givenOut(t.id),0);
+  const list=filtered();
+  let h='<input class="search" id="search" placeholder="🔍 Search tool / location" aria-label="Search tools" value="'+esc(search)+'">'
+  +'<div class="stats"><div class="stat" style="background:var(--navy)"><b>'+total+'</b><span>Total Tools</span></div>'
+  +'<div class="stat" style="background:var(--green7)"><b>'+avail+'</b><span>Available</span></div>'
+  +'<div class="stat" style="background:var(--orange)"><b>'+out+'</b><span>Given Out</span></div></div>'
+  +'<button class="addbtn" id="addBtn">+ Add Tool</button>';
+  if(list.length)h+='<div class="list">'+list.map(t=>'<button class="card" data-tool="'+esc(t.id)+'" aria-label="Open '+esc(t.name)+'">'
+    +(t.toolPhotoUrl?'<img class="thumb" src="'+esc(t.toolPhotoUrl)+'" alt="">':'<span class="thumb">🔧</span>')
+    +'<span class="cardmain"><span class="name" style="display:block">'+esc(t.name)+'</span>'
+    +(t.locationName?'<span class="loc" style="display:block">📍 '+esc(t.locationName)+'</span>':'')
+    +'<span class="qtyrow">'+badge(t)+'<b>'+available(t)+' / '+t.quantity+'</b></span></span></button>').join('')+'</div>';
+  else h+='<div class="empty">No tools</div>';
+  if(locations.length){
+    h+='<h2>Locations</h2><div class="locchips">'+[...locations].sort((a,b)=>a.name.localeCompare(b.name)).map(l=>{
+      const used=tools.some(t=>(t.locationName||'').trim().toLowerCase()===l.name.trim().toLowerCase());
+      return '<span class="locchip">📍 '+esc(l.name)+(used?'':'<button class="x" data-delloc="'+esc(l.id)+'" aria-label="Delete location '+esc(l.name)+'">×</button>')+'</span>'}).join('')+'</div>';
+  }
+  h+='<button class="signout" id="signOut">Sign Out</button>';
+  return h;
+}
+function photoField(key,label){
+  const url=form[key+'Preview']||form[key+'Url']||'';
+  return '<div><label>'+label+'</label>'
+  +(url?'<div class="photoprev"><img src="'+esc(url)+'" alt=""></div>':'')
+  +'<div class="photobtns"><button type="button" class="take" data-take="'+key+'">📷 Take Photo</button>'
+  +'<button type="button" class="gal" data-gal="'+key+'">Gallery</button>'
+  +(url?'<button type="button" class="remove" data-remove="'+key+'">Remove</button>':'')+'</div>'
+  +'<input type="file" accept="image/*" capture="environment" id="file-take-'+key+'" class="hidden">'
+  +'<input type="file" accept="image/*" id="file-gal-'+key+'" class="hidden"></div>';
+}
+function formHTML(){
+  let h='<div class="form"><h1>'+(form.id?'Edit Tool':'Add Tool')+'</h1>'
+  +'<div><label>Tool Name</label><input id="f-name" maxlength="120" value="'+esc(form.name)+'"></div>'
+  +'<div><label>Quantity</label><input id="f-qty" type="number" min="1" inputmode="numeric" value="'+esc(form.quantity)+'"></div>'
+  +'<div><label>Location Name</label><input id="f-loc" list="locList" placeholder="Type location name" maxlength="120" value="'+esc(form.locationName)+'">'
+  +'<datalist id="locList">'+locations.map(l=>'<option value="'+esc(l.name)+'">').join('')+'</datalist>';
+  if(locations.length)h+='<div class="chips">'+[...locations].sort((a,b)=>a.name.localeCompare(b.name)).map(l=>'<button type="button" class="chip'+(form.locationName.trim().toLowerCase()===l.name.trim().toLowerCase()?' sel':'')+'" data-locchip="'+esc(l.name)+'">📍 '+esc(l.name)+'</button>').join('')+'</div>';
+  h+='</div>'+photoField('toolPhoto','Tool Photo')+photoField('locationPhoto','Location Photo')
+  +'<button class="save" id="saveBtn" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save')+'</button>'
+  +'<button class="backbtn" id="backBtn">Back</button></div>';
+  return h;
+}
+function detailHTML(){
+  const t=tools.find(x=>x.id===view.id);
+  if(!t)return '<div class="detail"><button class="back" id="backBtn">← Back</button><div class="empty">No tools</div></div>';
+  const avail=available(t),out=givenOut(t.id);
+  const hist=givings.filter(g=>g.toolId===t.id).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))||String(b.id).localeCompare(String(a.id)));
+  let h='<div class="detail"><button class="back" id="backBtn">← Back</button>'
+  +'<div class="titlerow"><h1>'+esc(t.name)+'</h1>'+badge(t)+'</div>';
+  if(t.locationName)h+='<div class="bigloc">📍 '+esc(t.locationName)+'</div>';
+  h+='<div class="stats" style="margin-top:0"><div class="stat" style="background:var(--navy)"><b>'+t.quantity+'</b><span>Total</span></div>'
+  +'<div class="stat" style="background:var(--green7)"><b>'+avail+'</b><span>Available</span></div>'
+  +'<div class="stat" style="background:var(--orange)"><b>'+out+'</b><span>Given Out</span></div></div>';
+  if(t.toolPhotoUrl)h+='<div class="detailphoto"><label>Tool Photo</label><img src="'+esc(t.toolPhotoUrl)+'" alt=""></div>';
+  if(t.locationPhotoUrl)h+='<div class="detailphoto"><label>Location Photo</label><img src="'+esc(t.locationPhotoUrl)+'" alt=""></div>';
+  if(giveForm){
+    h+='<div class="inlineform"><h2>Give Tool</h2>'
+    +'<div><label>Given To</label><input id="g-person" maxlength="120" value="'+esc(giveForm.person)+'"></div>'
+    +'<div><label>Quantity</label><input id="g-qty" type="number" min="1" max="'+avail+'" inputmode="numeric" value="'+esc(giveForm.quantity)+'"></div>'
+    +'<div><label>Date</label><input id="g-date" type="date" value="'+esc(giveForm.date)+'"></div>'
+    +'<button class="givesave" id="giveSave" '+(saving?'disabled':'')+'>Save</button>'
+    +'<button class="inlineback" id="giveBack">Back</button></div>';
+  }else{
+    h+='<button class="givebtn" id="giveBtn" '+(avail===0?'disabled':'')+'>Give Tool</button>';
+  }
+  h+='<h2 style="margin:8px 0 0">History</h2>';
+  if(!hist.length)h+='<div style="font-weight:700;color:var(--dim)">No history</div>';
+  else h+=hist.map(g=>{
+    const outstanding=Math.max(0,g.quantity-(g.returnedQuantity||0));
+    let c='<div class="histcard"><div class="histrow"><span class="person">'+esc(g.person)+'</span>'
+    +'<span class="badge" style="background:'+(outstanding>0?'var(--orange)':'var(--green6)')+'">'+(outstanding>0?'Not Returned':'Returned')+'</span></div>'
+    +'<div class="histline">Quantity: '+g.quantity+((g.returnedQuantity||0)>0?' · Returned: '+g.returnedQuantity:'')+'</div>'
+    +'<div class="histdate">Given: '+fmtDate(g.givenDate)+(g.returnedDate?' · Returned: '+fmtDate(g.returnedDate):'')+'</div>';
+    if(outstanding>0){
+      if(returnForm&&returnForm.id===g.id){
+        c+='<div class="returnform"><div><label>Return Quantity</label><input id="r-qty" type="number" min="1" max="'+outstanding+'" inputmode="numeric" value="'+esc(returnForm.quantity)+'"></div>'
+        +'<div><label>Return Date</label><input id="r-date" type="date" value="'+esc(returnForm.date)+'"></div>'
+        +'<button class="returnsave" id="returnSave" '+(saving?'disabled':'')+'>Save Return</button>'
+        +'<button class="returnback" id="returnBack">Back</button></div>';
+      }else c+='<button class="returnbtn" data-return="'+esc(g.id)+'">Return</button>';
+    }
+    return c+'</div>'}).join('');
+  h+='<button class="editbtn" id="editBtn">Edit</button>';
+  if(confirmDelete)h+='<div class="confirmrow"><button class="yes" id="confirmDel" '+(saving?'disabled':'')+'>Delete?</button><button class="no" id="cancelDel">No</button></div>';
+  else h+='<button class="delbtn" id="delBtn">Delete</button>';
+  return h+'</div>';
+}
+function readForm(){form.name=$('f-name').value;form.quantity=$('f-qty').value;form.locationName=$('f-loc').value}
+function bind(){
+  const s=$('search');if(s)s.oninput=()=>{search=s.value;const pos=s.selectionStart;render();const n=$('search');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
+  document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{view={kind:'detail',id:b.dataset.tool};error='';confirmDelete=false;giveForm=null;returnForm=null;render()});
+  document.querySelectorAll('[data-delloc]').forEach(b=>b.onclick=async()=>{
+    const l=locations.find(x=>x.id===b.dataset.delloc);
+    if(l&&tools.some(t=>(t.locationName||'').trim().toLowerCase()===l.name.trim().toLowerCase())){error='Location is in use';render();return}
+    try{await FB.deleteDoc(FB.doc(db,basePath()+'/locations',b.dataset.delloc))}catch(e){error='Delete failed';render()}});
+  const add=$('addBtn');if(add)add.onclick=()=>{error='';form={id:null,name:'',quantity:'1',locationName:'',toolPhotoUrl:'',locationPhotoUrl:'',toolPhotoPath:'',locationPhotoPath:''};view={kind:'form'};render()};
+  const so=$('signOut');if(so)so.onclick=async()=>{await FB.signOut(auth)};
+  const back=$('backBtn');if(back)back.onclick=()=>{error='';
+    if(view.kind==='form')view=form.id?{kind:'detail',id:form.id}:{kind:'list'};
+    else view={kind:'list'};
+    confirmDelete=false;giveForm=null;returnForm=null;render()};
+  if(view.kind==='form'){
+    document.querySelectorAll('[data-locchip]').forEach(b=>b.onclick=()=>{readForm();form.locationName=b.dataset.locchip;render()});
+    document.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>$('file-take-'+b.dataset.take).click());
+    document.querySelectorAll('[data-gal]').forEach(b=>b.onclick=()=>$('file-gal-'+b.dataset.gal).click());
+    document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{readForm();const k=b.dataset.remove;form[k+'Preview']='';form[k+'Blob']=null;form[k+'Url']='';form[k+'Removed']=true;render()});
+    ['toolPhoto','locationPhoto'].forEach(k=>{['take','gal'].forEach(t=>{const inp=$('file-'+t+'-'+k);if(inp)inp.onchange=async()=>{const f=inp.files[0];if(!f)return;readForm();const blob=await shrink(f);form[k+'Blob']=blob;form[k+'Preview']=URL.createObjectURL(blob);form[k+'Removed']=false;render()}})});
+    $('saveBtn').onclick=saveTool;
+  }
+  if(view.kind==='detail'){
+    const gb=$('giveBtn');if(gb)gb.onclick=()=>{error='';giveForm={person:'',quantity:'1',date:todayStr()};render()};
+    const gback=$('giveBack');if(gback)gback.onclick=()=>{giveForm=null;error='';render()};
+    const gsave=$('giveSave');if(gsave)gsave.onclick=saveGive;
+    document.querySelectorAll('[data-return]').forEach(b=>b.onclick=()=>{
+      const g=givings.find(x=>x.id===b.dataset.return);
+      returnForm={id:g.id,quantity:String(Math.max(0,g.quantity-(g.returnedQuantity||0))),date:todayStr()};error='';render()});
+    const rback=$('returnBack');if(rback)rback.onclick=()=>{returnForm=null;error='';render()};
+    const rsave=$('returnSave');if(rsave)rsave.onclick=saveReturn;
+    const e=$('editBtn');if(e)e.onclick=()=>{const t=tools.find(x=>x.id===view.id);error='';form={...t,quantity:String(t.quantity),toolPhotoPreview:'',locationPhotoPreview:'',toolPhotoBlob:null,locationPhotoBlob:null};view={kind:'form'};render()};
+    const d=$('delBtn');if(d)d.onclick=()=>{confirmDelete=true;render()};
+    const c=$('cancelDel');if(c)c.onclick=()=>{confirmDelete=false;render()};
+    const cd=$('confirmDel');if(cd)cd.onclick=deleteTool;
+  }
+}
+async function shrink(file){
+  let src,w,h;
+  try{src=await createImageBitmap(file);w=src.width;h=src.height}
+  catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});w=src.naturalWidth;h=src.naturalHeight}
+  let scale=Math.min(1,1280/Math.max(w,h)),blob=null;
+  for(let attempt=0;attempt<6;attempt++){
+    const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*scale));cv.height=Math.max(1,Math.round(h*scale));
+    cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);
+    let q=0.82;
+    while(q>=0.45){blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(blob.size<=300*1024)return blob;q-=0.08}
+    scale*=0.8;
+  }
+  return blob;
+}
+const basePath=()=>'users/'+uid+'/apps/tools';
+async function uploadPhoto(blob,oldPath){
+  const path='users/'+uid+'/tools/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'.jpg';
+  const ref=FB.ref(storage,path);
+  await FB.uploadBytes(ref,blob,{contentType:'image/jpeg'});
+  const url=await FB.getDownloadURL(ref);
+  if(oldPath)FB.deleteObject(FB.ref(storage,oldPath)).catch(()=>{});
+  return{url,path};
+}
+async function saveTool(){
+  readForm();error='';
+  if(!form.name.trim()){error='Name is required';render();return}
+  let qty=parseInt(form.quantity,10);if(isNaN(qty)||qty<1)qty=1;qty=Math.min(qty,100000);
+  if(form.id){const out=givenOut(form.id);if(qty<out){error='Quantity cannot be less than given out ('+out+')';render();return}}
+  saving=true;render();
+  try{
+    let tpUrl=form.toolPhotoUrl||'',tpPath=form.toolPhotoPath||'',lpUrl=form.locationPhotoUrl||'',lpPath=form.locationPhotoPath||'';
+    if(form.toolPhotoBlob){const u=await uploadPhoto(form.toolPhotoBlob,tpPath);tpUrl=u.url;tpPath=u.path}
+    else if(form.toolPhotoRemoved){if(tpPath)FB.deleteObject(FB.ref(storage,tpPath)).catch(()=>{});tpUrl='';tpPath=''}
+    if(form.locationPhotoBlob){const u=await uploadPhoto(form.locationPhotoBlob,lpPath);lpUrl=u.url;lpPath=u.path}
+    else if(form.locationPhotoRemoved){if(lpPath)FB.deleteObject(FB.ref(storage,lpPath)).catch(()=>{});lpUrl='';lpPath=''}
+    const data={name:form.name.trim().slice(0,120),quantity:qty,locationName:form.locationName.trim().slice(0,120),
+      toolPhotoUrl:tpUrl,toolPhotoPath:tpPath,locationPhotoUrl:lpUrl,locationPhotoPath:lpPath,updatedAt:new Date().toISOString()};
+    let id=form.id;
+    if(id)await FB.updateDoc(FB.doc(db,basePath()+'/tools',id),data);
+    else{data.createdAt=new Date().toISOString();const ref=await FB.addDoc(FB.collection(db,basePath()+'/tools'),data);id=ref.id}
+    if(data.locationName&&!locations.some(l=>l.name.trim().toLowerCase()===data.locationName.toLowerCase())){
+      await FB.setDoc(FB.doc(db,basePath()+'/locations',encodeURIComponent(data.locationName.toLowerCase())),{name:data.locationName,createdAt:new Date().toISOString()},{merge:true});
+    }
+    saving=false;view=form.id?{kind:'detail',id}:{kind:'list'};render();
+  }catch(e){saving=false;error=e.message||'Save failed';render()}
+}
+async function saveGive(){
+  const t=tools.find(x=>x.id===view.id);if(!t)return;
+  giveForm.person=$('g-person').value;giveForm.quantity=$('g-qty').value;giveForm.date=$('g-date').value;error='';
+  if(!giveForm.person.trim()){error='Person name is required';render();return}
+  let qty=parseInt(giveForm.quantity,10);if(isNaN(qty)||qty<1)qty=1;
+  const avail=available(t);
+  if(qty>avail){error='Only '+avail+' available';render();return}
+  saving=true;render();
+  try{
+    await FB.addDoc(FB.collection(db,basePath()+'/givings'),{toolId:t.id,person:giveForm.person.trim().slice(0,120),quantity:qty,returnedQuantity:0,givenDate:giveForm.date||todayStr(),returnedDate:null,createdAt:new Date().toISOString()});
+    saving=false;giveForm=null;render();
+  }catch(e){saving=false;error=e.message||'Save failed';render()}
+}
+async function saveReturn(){
+  const g=givings.find(x=>x.id===returnForm.id);if(!g)return;
+  returnForm.quantity=$('r-qty').value;returnForm.date=$('r-date').value;error='';
+  let qty=parseInt(returnForm.quantity,10);if(isNaN(qty)||qty<1)qty=1;
+  const outstanding=Math.max(0,g.quantity-(g.returnedQuantity||0));
+  if(qty>outstanding){error='Only '+outstanding+' to return';render();return}
+  saving=true;render();
+  try{
+    await FB.updateDoc(FB.doc(db,basePath()+'/givings',g.id),{returnedQuantity:(g.returnedQuantity||0)+qty,returnedDate:returnForm.date||todayStr(),updatedAt:new Date().toISOString()});
+    saving=false;returnForm=null;render();
+  }catch(e){saving=false;error=e.message||'Save failed';render()}
+}
+async function deleteTool(){
+  const t=tools.find(x=>x.id===view.id);if(!t)return;
+  saving=true;render();
+  try{
+    const batch=FB.writeBatch(db);
+    givings.filter(g=>g.toolId===t.id).forEach(g=>batch.delete(FB.doc(db,basePath()+'/givings',g.id)));
+    batch.delete(FB.doc(db,basePath()+'/tools',t.id));
+    await batch.commit();
+    if(t.toolPhotoPath)FB.deleteObject(FB.ref(storage,t.toolPhotoPath)).catch(()=>{});
+    if(t.locationPhotoPath)FB.deleteObject(FB.ref(storage,t.locationPhotoPath)).catch(()=>{});
+    saving=false;confirmDelete=false;view={kind:'list'};render();
+  }catch(e){saving=false;confirmDelete=false;error='Delete failed';render()}
+}
+function withTimeout(p,ms,msg){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))])}
+function loginError(m){const e=$('loginError');e.textContent=m;e.classList.remove('hidden')}
+async function loadFirebase(){
+  const base='https://www.gstatic.com/firebasejs/10.14.1/';
+  const parts=await withTimeout(Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js'),import(base+'firebase-storage.js')]),15000,'Firebase could not load. Check your internet and tap Retry.');
+  FB=Object.assign({},...parts);
+  const app=FB.initializeApp(firebaseConfig);auth=FB.getAuth(app);db=FB.getFirestore(app);storage=FB.getStorage(app);
+  try{await withTimeout(FB.setPersistence(auth,FB.browserLocalPersistence),5000,'persistence')}catch(e){}
+  FB.onAuthStateChanged(auth,user=>{
+    unsubs.forEach(u=>u());unsubs=[];loaded={};
+    if(user){uid=user.uid;$('loginView').classList.add('hidden');$('mainView').classList.remove('hidden');
+      $('mainView').innerHTML='<div class="loading">Loading…</div>';
+      const fail=()=>{$('mainView').innerHTML='<div class="loadfail">Could not load. Pull to try again.</div><button class="addbtn" onclick="location.reload()">Retry</button>'};
+      unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/tools'),snap=>{tools=snap.docs.map(d=>({id:d.id,...d.data()}));loaded.tools=true;render()},fail));
+      unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/givings'),snap=>{givings=snap.docs.map(d=>({id:d.id,...d.data()}));loaded.givings=true;render()},fail));
+      unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/locations'),snap=>{locations=snap.docs.map(d=>({id:d.id,...d.data()}));if(view.kind!=='form')render()},()=>{}));
+    }else{uid=null;tools=[];locations=[];givings=[];view={kind:'list'};error='';$('mainView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginStatus').textContent=''}
+  });
+}
+$('loginBtn').onclick=async()=>{
+  $('loginError').classList.add('hidden');
+  if(!auth){loginError('Still loading. Wait a few seconds, or tap Retry.');$('retryBtn').classList.remove('hidden');return}
+  $('loginStatus').textContent='Loading…';
+  try{await FB.signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value)}
+  catch(e){$('loginStatus').textContent='';loginError('Login failed. Check Email and Password.')}
+};
+$('retryBtn').onclick=()=>location.reload();
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+setTimeout(()=>{if(!auth){$('loginStatus').textContent='Still loading. Check your internet, then tap Retry.';$('retryBtn').classList.remove('hidden')}},8000);
+loadFirebase().catch(e=>{loginError(e.message||'Firebase could not load. Check your internet and tap Retry.');$('retryBtn').classList.remove('hidden')});
+</script>
+</body>
+</html>
