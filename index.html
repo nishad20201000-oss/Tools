@@ -118,7 +118,7 @@ label{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
 const firebaseConfig={apiKey:"AIzaSyB4fqchRGqqsJV5O2B-4hjq22kYJi7oJ9I",authDomain:"tools-373b0.firebaseapp.com",projectId:"tools-373b0",storageBucket:"tools-373b0.firebasestorage.app",messagingSenderId:"808840272771",appId:"1:808840272771:web:53d866eab495d76d5db4b6"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let FB=null,auth=null,db=null,storage=null,uid=null,tools=[],locations=[],givings=[],machines=[],unsubs=[],loaded={};
+let FB=null,auth=null,db=null,uid=null,tools=[],locations=[],givings=[],machines=[],unsubs=[],loaded={};
 let view={kind:'list'},search='',form=null,error='',saving=false,confirmDelete=false;
 let giveForm=null,returnForm=null,machineForm=null,confirmDeleteMachine=null;
 let shownMachineId=null;let lastTools={kind:'list'},lastMachines={kind:'machines'};const pageOf=v=>(v.kind==='machines'||v.kind==='machineForm')?'machines':'tools';
@@ -313,25 +313,18 @@ async function shrink(file){
   let src,w,h;
   try{src=await createImageBitmap(file);w=src.width;h=src.height}
   catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});w=src.naturalWidth;h=src.naturalHeight}
-  let scale=Math.min(1,1280/Math.max(w,h)),blob=null;
+  let scale=Math.min(1,1024/Math.max(w,h)),blob=null;
   for(let attempt=0;attempt<6;attempt++){
     const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*scale));cv.height=Math.max(1,Math.round(h*scale));
     cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);
     let q=0.82;
-    while(q>=0.45){blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(blob.size<=300*1024)return blob;q-=0.08}
+    while(q>=0.45){blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(blob.size<=120*1024)return blob;q-=0.08}
     scale*=0.8;
   }
   return blob;
 }
 const basePath=()=>'users/'+uid+'/apps/tools';
-async function uploadPhoto(blob,oldPath){
-  const path='users/'+uid+'/tools/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'.jpg';
-  const ref=FB.ref(storage,path);
-  await FB.uploadBytes(ref,blob,{contentType:'image/jpeg'});
-  const url=await FB.getDownloadURL(ref);
-  if(oldPath)FB.deleteObject(FB.ref(storage,oldPath)).catch(()=>{});
-  return{url,path};
-}
+function blobToDataUrl(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob)})}
 async function saveTool(){
   readForm();error='';
   if(!form.name.trim()){error='Name is required';render();return}
@@ -340,10 +333,10 @@ async function saveTool(){
   saving=true;render();
   try{
     let tpUrl=form.toolPhotoUrl||'',tpPath=form.toolPhotoPath||'',lpUrl=form.locationPhotoUrl||'',lpPath=form.locationPhotoPath||'';
-    if(form.toolPhotoBlob){const u=await uploadPhoto(form.toolPhotoBlob,tpPath);tpUrl=u.url;tpPath=u.path}
-    else if(form.toolPhotoRemoved){if(tpPath)FB.deleteObject(FB.ref(storage,tpPath)).catch(()=>{});tpUrl='';tpPath=''}
-    if(form.locationPhotoBlob){const u=await uploadPhoto(form.locationPhotoBlob,lpPath);lpUrl=u.url;lpPath=u.path}
-    else if(form.locationPhotoRemoved){if(lpPath)FB.deleteObject(FB.ref(storage,lpPath)).catch(()=>{});lpUrl='';lpPath=''}
+    if(form.toolPhotoBlob){tpUrl=await blobToDataUrl(form.toolPhotoBlob);tpPath=''}
+    else if(form.toolPhotoRemoved){tpUrl='';tpPath=''}
+    if(form.locationPhotoBlob){lpUrl=await blobToDataUrl(form.locationPhotoBlob);lpPath=''}
+    else if(form.locationPhotoRemoved){lpUrl='';lpPath=''}
     const data={name:form.name.trim().slice(0,120),quantity:qty,locationName:form.locationName.trim().slice(0,120),
       toolPhotoUrl:tpUrl,toolPhotoPath:tpPath,locationPhotoUrl:lpUrl,locationPhotoPath:lpPath,updatedAt:new Date().toISOString()};
     let id=form.id;
@@ -388,8 +381,6 @@ async function deleteTool(){
     givings.filter(g=>g.toolId===t.id).forEach(g=>batch.delete(FB.doc(db,basePath()+'/givings',g.id)));
     batch.delete(FB.doc(db,basePath()+'/tools',t.id));
     await batch.commit();
-    if(t.toolPhotoPath)FB.deleteObject(FB.ref(storage,t.toolPhotoPath)).catch(()=>{});
-    if(t.locationPhotoPath)FB.deleteObject(FB.ref(storage,t.locationPhotoPath)).catch(()=>{});
     saving=false;confirmDelete=false;popTo('list');
   }catch(e){saving=false;confirmDelete=false;error='Delete failed';render()}
 }
@@ -413,9 +404,9 @@ function withTimeout(p,ms,msg){return Promise.race([p,new Promise((_,rej)=>setTi
 function loginError(m){const e=$('loginError');e.textContent=m;e.classList.remove('hidden')}
 async function loadFirebase(){
   const base='https://www.gstatic.com/firebasejs/10.14.1/';
-  const parts=await withTimeout(Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js'),import(base+'firebase-storage.js')]),15000,'Firebase could not load. Check your internet and tap Retry.');
+  const parts=await withTimeout(Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]),15000,'Firebase could not load. Check your internet and tap Retry.');
   FB=Object.assign({},...parts);
-  const app=FB.initializeApp(firebaseConfig);auth=FB.getAuth(app);db=FB.getFirestore(app);storage=FB.getStorage(app);
+  const app=FB.initializeApp(firebaseConfig);auth=FB.getAuth(app);db=FB.getFirestore(app);
   try{await withTimeout(FB.setPersistence(auth,FB.browserLocalPersistence),5000,'persistence')}catch(e){}
   FB.onAuthStateChanged(auth,user=>{
     unsubs.forEach(u=>u());unsubs=[];loaded={};
