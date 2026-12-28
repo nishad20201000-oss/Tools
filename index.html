@@ -97,6 +97,14 @@ label{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
 .hidden{display:none!important}
 .loading{text-align:center;font-weight:700;padding:40px 0}
 .loadfail{text-align:center;font-weight:700;color:var(--red);padding:40px 0}
+.bucketstat{margin-top:8px;background:var(--surface);border-radius:12px;padding:8px 12px;font-weight:700;text-align:center}
+.bcard{background:var(--surface);border-radius:16px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.bbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bbtns button{flex:1 1 30%;padding:8px;border-radius:12px;font-weight:900}
+.b-in{background:var(--green7);color:#fff}.b-out{background:var(--orange);color:#fff}.b-hist{background:var(--navy);color:#fff}
+.b-edit{background:var(--bg);color:var(--text)}.b-del{background:var(--red);color:#fff}
+.catline{font-weight:700;color:var(--dim)}
+.secttl{margin:16px 0 0}
 </style>
 </head>
 <body>
@@ -118,19 +126,23 @@ label{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
 const firebaseConfig={apiKey:"AIzaSyB4fqchRGqqsJV5O2B-4hjq22kYJi7oJ9I",authDomain:"tools-373b0.firebaseapp.com",projectId:"tools-373b0",storageBucket:"tools-373b0.firebasestorage.app",messagingSenderId:"808840272771",appId:"1:808840272771:web:53d866eab495d76d5db4b6"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let FB=null,auth=null,db=null,uid=null,tools=[],locations=[],givings=[],machines=[],unsubs=[],loaded={};
+let FB=null,auth=null,db=null,uid=null,tools=[],locations=[],givings=[],machines=[],buckets=[],bucketItems=[],bucketMovements=[],unsubs=[],loaded={};
 let view={kind:'list'},search='',form=null,error='',saving=false,confirmDelete=false;
 let giveForm=null,returnForm=null,machineForm=null,confirmDeleteMachine=null;
-let shownMachineId=null;let lastTools={kind:'list'},lastMachines={kind:'machines'};const pageOf=v=>(v.kind==='machines'||v.kind==='machineForm')?'machines':'tools';
+let bucketForm=null,itemForm=null,moveForm=null,bucketSearch='',bucketCat='All',confirmDeleteBucket=null,confirmDeleteItem=null;
+let shownMachineId=null;let lastTools={kind:'list'},lastMachines={kind:'machines'},lastBuckets={kind:'buckets'};
+const bucketKinds=['buckets','bucketDetail','bucketForm','itemForm','bucketMove','bucketHistory'];
+const pageOf=v=>bucketKinds.includes(v.kind)?'buckets':(v.kind==='machines'||v.kind==='machineForm')?'machines':'tools';
+function remember(v){const pg=pageOf(v);if(pg==='machines')lastMachines=v;else if(pg==='buckets')lastBuckets=v;else lastTools=v}
 let stack=[{kind:'list'}],guardActive=false,suppressPop=false;
-function go(next){stack.push(next);view=next;if(pageOf(next)==='machines')lastMachines=next;else lastTools=next;render();if(!guardActive){history.pushState({toolsGuard:true},'');guardActive=true}}
+function go(next){stack.push(next);view=next;remember(next);render();if(!guardActive){history.pushState({toolsGuard:true},'');guardActive=true}}
 function replaceTop(next){stack[stack.length-1]=next;view=next;render()}
-function popTo(kind){if(stack.length>1)stack.pop();while(stack.length>1&&stack[stack.length-1].kind!==kind)stack.pop();view=stack[stack.length-1];if(pageOf(view)==='machines')lastMachines=view;else lastTools=view;
+function popTo(kind){if(stack.length>1)stack.pop();while(stack.length>1&&stack[stack.length-1].kind!==kind)stack.pop();view=stack[stack.length-1];remember(view);
   if(stack.length===1&&guardActive){suppressPop=true;guardActive=false;history.back()}render()}
 function stepBack(){
   if(view.kind==='detail'&&returnForm){returnForm=null;error='';stack.pop();view=stack[stack.length-1];render();return}
   if(view.kind==='detail'&&giveForm){giveForm=null;error='';stack.pop();view=stack[stack.length-1];render();return}
-  if(stack.length>1){stack.pop();view=stack[stack.length-1];if(pageOf(view)==='machines')lastMachines=view;else lastTools=view;error='';confirmDelete=false;confirmDeleteMachine=null;giveForm=null;returnForm=null;render()}}
+  if(stack.length>1){stack.pop();view=stack[stack.length-1];remember(view);error='';confirmDelete=false;confirmDeleteMachine=null;confirmDeleteBucket=null;confirmDeleteItem=null;giveForm=null;returnForm=null;render()}}
 window.addEventListener('popstate',()=>{
   if(suppressPop){suppressPop=false;return}
   guardActive=false;
@@ -148,12 +160,23 @@ function badge(t){const g=givenOut(t.id),a=available(t);
   return '<span class="badge" style="background:var(--amber);color:var(--navy)">Partly Given</span>'}
 function sortedTools(){return[...tools].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))||String(b.id).localeCompare(String(a.id)))}
 function filtered(){const q=search.trim().toLowerCase();return sortedTools().filter(t=>!q||t.name.toLowerCase().includes(q)||(t.locationName||'').toLowerCase().includes(q))}
+function itemsOf(bid){return bucketItems.filter(i=>i.bucketId===bid)}
+function bucketQty(){return bucketItems.reduce((a,i)=>a+Math.max(0,Number(i.quantity)||0),0)}
+function bucketCats(){const seen=new Map();bucketItems.forEach(i=>{const c=String(i.category||'').trim();if(c&&!seen.has(c.toLowerCase()))seen.set(c.toLowerCase(),c)});return[...seen.values()].sort((a,b)=>a.localeCompare(b))}
+function bucketMatches(b,q){if(!q)return true;const its=itemsOf(b.id);
+  return b.name.toLowerCase().includes(q)||(b.location||'').toLowerCase().includes(q)
+    ||its.some(i=>i.name.toLowerCase().includes(q)||(i.category||'').toLowerCase().includes(q))}
+function matchedItemNames(b,q){if(!q)return[];return itemsOf(b.id).filter(i=>i.name.toLowerCase().includes(q)||(i.category||'').toLowerCase().includes(q)).map(i=>i.name)}
 function render(){const el=$('mainView');
   if(!loaded.tools||!loaded.givings){el.innerHTML='<div class="loading">Loading…</div>';return}
   let h=error?'<div class="errbanner" role="alert">'+esc(error)+'</div>':'';h+=tabsHTML(pageOf(view));
-  if(view.kind==='list')h+=listHTML();else if(view.kind==='machines')h+=machinesHTML();else if(view.kind==='machineForm')h+=machineFormHTML();else if(view.kind==='form')h+=formHTML();else h+=detailHTML();
+  if(view.kind==='list')h+=listHTML();else if(view.kind==='machines')h+=machinesHTML();else if(view.kind==='machineForm')h+=machineFormHTML();
+  else if(view.kind==='buckets')h+=bucketsHTML();else if(view.kind==='bucketDetail')h+=bucketDetailHTML();
+  else if(view.kind==='bucketForm')h+=bucketFormHTML();else if(view.kind==='itemForm')h+=itemFormHTML();
+  else if(view.kind==='bucketMove')h+=bucketMoveHTML();else if(view.kind==='bucketHistory')h+=bucketHistoryHTML();
+  else if(view.kind==='form')h+=formHTML();else h+=detailHTML();
   el.innerHTML=h;bind()}
-function tabsHTML(active){return '<div class="tabs"><button class="tab'+(active==='tools'?' sel':'')+'" id="tabTools">Tools</button><button class="tab'+(active==='machines'?' sel':'')+'" id="tabMachines">Machines</button></div>'}
+function tabsHTML(active){return '<div class="tabs"><button class="tab'+(active==='tools'?' sel':'')+'" id="tabTools">Tools</button><button class="tab'+(active==='buckets'?' sel':'')+'" id="tabBuckets">Bucket</button><button class="tab'+(active==='machines'?' sel':'')+'" id="tabMachines">Machines</button></div>'}
 function sortedMachines(){return[...machines].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))||String(b.id).localeCompare(String(a.id)))}
 function machinesHTML(){
   let h='<div class="detail"><button class="back" id="backBtn">← Back</button>'
@@ -179,21 +202,27 @@ function machineFormHTML(){
   +'<button class="save" id="saveMachineBtn" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save')+'</button></div>';
 }
 function listHTML(){
-  const total=tools.reduce((a,t)=>a+t.quantity,0);
+  const bQty=bucketQty();
+  const total=tools.reduce((a,t)=>a+t.quantity,0)+bQty;
   const avail=tools.reduce((a,t)=>a+available(t),0);
   const out=tools.reduce((a,t)=>a+givenOut(t.id),0);
   const list=filtered();
-  let h='<input class="search" id="search" placeholder="🔍 Search tool / location" aria-label="Search tools" value="'+esc(search)+'">'
+  let h='<input class="search" id="search" placeholder="🔍 Search tool / location / bucket / item / category" aria-label="Search tools" value="'+esc(search)+'">'
   +'<div class="stats"><div class="stat" style="background:var(--navy)"><b>'+total+'</b><span>Total Tools</span></div>'
   +'<div class="stat" style="background:var(--green7)"><b>'+avail+'</b><span>Available</span></div>'
   +'<div class="stat" style="background:var(--orange)"><b>'+out+'</b><span>Given Out</span></div></div>'
+  +'<div class="bucketstat">🪣 Bucket Items: <b>'+bQty+'</b> in '+buckets.length+' bucket'+(buckets.length===1?'':'s')+'</div>'
   +'<button class="addbtn" id="addBtn">+ Add Tool</button>';
   if(list.length)h+='<div class="list">'+list.map(t=>'<button class="card" data-tool="'+esc(t.id)+'" aria-label="Open '+esc(t.name)+'">'
     +(t.toolPhotoUrl?'<img class="thumb" src="'+esc(t.toolPhotoUrl)+'" alt="">':'<span class="thumb">🔧</span>')
     +'<span class="cardmain"><span class="name" style="display:block">'+esc(t.name)+'</span>'
     +(t.locationName?'<span class="loc" style="display:block">📍 '+esc(t.locationName)+'</span>':'')
     +'<span class="qtyrow">'+badge(t)+'<b>'+available(t)+' / '+t.quantity+'</b></span></span></button>').join('')+'</div>';
-  else h+='<div class="empty">No tools</div>';
+  else if(!search.trim()||!buckets.some(b=>bucketMatches(b,search.trim().toLowerCase())))h+='<div class="empty">No tools</div>';
+  if(search.trim()){
+    const q=search.trim().toLowerCase(),mb=buckets.filter(b=>bucketMatches(b,q));
+    if(mb.length)h+='<h2 class="secttl">Buckets</h2><div class="list">'+mb.map(b=>bucketCardHTML(b,q)).join('')+'</div>';
+  }
   if(locations.length){
     h+='<h2>Locations</h2><div class="locchips">'+[...locations].sort((a,b)=>a.name.localeCompare(b.name)).map(l=>{
       const used=tools.some(t=>(t.locationName||'').trim().toLowerCase()===l.name.trim().toLowerCase());
@@ -201,6 +230,126 @@ function listHTML(){
   }
   h+='<button class="signout" id="signOut">Sign Out</button>';
   return h;
+}
+
+function bucketCardHTML(b,q){
+  const its=itemsOf(b.id),qty=its.reduce((a,i)=>a+Math.max(0,Number(i.quantity)||0),0);
+  const matched=q?matchedItemNames(b,q):[];
+  return '<button class="card" data-openbucket="'+esc(b.id)+'" aria-label="Open bucket '+esc(b.name)+'">'
+  +(b.photoUrl?'<img class="thumb" src="'+esc(b.photoUrl)+'" alt="">':'')
+  +'<span class="cardmain"><span class="name" style="display:block">🪣 '+esc(b.name)+'</span>'
+  +(b.location?'<span class="loc" style="display:block">📍 '+esc(b.location)+'</span>':'')
+  +'<span class="qtyrow"><b>'+its.length+' item'+(its.length===1?'':'s')+' · Qty '+qty+'</b></span>'
+  +(matched.length?'<span class="catline" style="display:block">'+esc(matched.join(', '))+'</span>':'')
+  +'</span></button>';
+}
+function bucketsHTML(){
+  const q=bucketSearch.trim().toLowerCase(),cats=bucketCats();
+  if(bucketCat!=='All'&&!cats.some(c=>c.toLowerCase()===bucketCat.toLowerCase()))bucketCat='All';
+  const list=[...buckets].sort((a,b)=>a.name.localeCompare(b.name)).filter(b=>bucketMatches(b,q)
+    &&(bucketCat==='All'||itemsOf(b.id).some(i=>(i.category||'').trim().toLowerCase()===bucketCat.toLowerCase())));
+  let h='<div class="detail"><button class="back" id="backBtn">← Back</button>'
+  +'<input class="search" id="bucketSearch" placeholder="🔍 Search bucket / location / item / category" aria-label="Search buckets" value="'+esc(bucketSearch)+'">';
+  if(cats.length)h+='<div class="chips"><button type="button" class="chip'+(bucketCat==='All'?' sel':'')+'" data-bcatchip="All">All</button>'
+    +cats.map(c=>'<button type="button" class="chip'+(bucketCat.toLowerCase()===c.toLowerCase()?' sel':'')+'" data-bcatchip="'+esc(c)+'">🏷 '+esc(c)+'</button>').join('')+'</div>';
+  h+='<button class="addbtn" id="addBucketBtn" style="margin-top:0">+ Add Bucket</button>';
+  if(list.length)h+='<div class="list">'+list.map(b=>bucketCardHTML(b,q)).join('')+'</div>';
+  else h+='<div class="empty">'+(buckets.length?'Nothing found':'No buckets')+'</div>';
+  h+='<button class="signout" id="signOut">Sign Out</button>';
+  return h+'</div>';
+}
+function bucketDetailHTML(){
+  const b=buckets.find(x=>x.id===view.id);
+  if(!b)return '<div class="detail"><button class="back" id="backBtn">← Back</button><div class="empty">No buckets</div></div>';
+  const its=[...itemsOf(b.id)].sort((a,c)=>a.name.localeCompare(c.name));
+  const qty=its.reduce((a,i)=>a+Math.max(0,Number(i.quantity)||0),0);
+  let h='<div class="detail"><button class="back" id="backBtn">← Back</button>'
+  +'<div class="titlerow"><h1>🪣 '+esc(b.name)+'</h1></div>';
+  if(b.location)h+='<div class="bigloc">📍 '+esc(b.location)+'</div>';
+  if(b.photoUrl)h+='<div class="detailphoto"><img src="'+esc(b.photoUrl)+'" alt=""></div>';
+  h+='<div class="bucketstat" style="margin-top:0">'+its.length+' item'+(its.length===1?'':'s')+' · Qty '+qty+'</div>';
+  if(confirmDeleteBucket===b.id)h+='<div class="confirmrow"><button class="yes" id="confirmDelBucket" '+(saving?'disabled':'')+'>Delete Bucket?</button><button class="no" id="cancelDelBucket">No</button></div>';
+  else h+='<div class="bbtns"><button class="b-edit" id="editBucketBtn">Edit Bucket</button><button class="b-del" id="delBucketBtn">Delete Bucket</button></div>';
+  h+='<button class="addbtn" id="addItemBtn" style="margin-top:0">+ Add Item</button>';
+  if(its.length)h+='<div class="list">'+its.map(i=>{
+    const iq=Math.max(0,Number(i.quantity)||0);
+    let c='<div class="bcard"><div style="display:flex;gap:12px;align-items:center">'
+    +(i.photoUrl?'<img class="thumb" src="'+esc(i.photoUrl)+'" alt="">':'')
+    +'<span class="cardmain"><span class="name" style="display:block">'+esc(i.name)+'</span>'
+    +(i.category?'<span class="catline" style="display:block">🏷 '+esc(i.category)+'</span>':'')
+    +'<span class="qtyrow">'+(iq===0?'<span class="badge" style="background:var(--red)">Out</span>':'')+'<b>Qty '+iq+'</b></span></span></div>';
+    if(confirmDeleteItem===i.id)c+='<div class="confirmrow" style="margin-top:10px"><button class="yes" data-confirmdelitem="'+esc(i.id)+'" '+(saving?'disabled':'')+'>Delete?</button><button class="no" id="cancelDelItem">No</button></div>';
+    else c+='<div class="bbtns"><button class="b-in" data-bmove="in" data-item="'+esc(i.id)+'">+ Stock In</button>'
+      +'<button class="b-out" data-bmove="out" data-item="'+esc(i.id)+'">− Stock Out</button>'
+      +'<button class="b-hist" data-bhist="'+esc(i.id)+'">History</button>'
+      +'<button class="b-edit" data-edititem="'+esc(i.id)+'">Edit</button>'
+      +'<button class="b-del" data-delitem="'+esc(i.id)+'">Delete</button></div>';
+    return c+'</div>'}).join('')+'</div>';
+  else h+='<div class="empty">No items</div>';
+  return h+'</div>';
+}
+function genericPhotoField(obj,label){
+  const url=obj.photoPreview||obj.photoUrl||'';
+  return '<div><label>'+label+'</label>'
+  +(url?'<div class="photoprev"><img src="'+esc(url)+'" alt=""></div>':'')
+  +'<div class="photobtns"><button type="button" class="take" id="takePhoto">📷 Take Photo</button>'
+  +'<button type="button" class="gal" id="galPhoto">Gallery</button>'
+  +(url?'<button type="button" class="remove" id="removePhoto">Remove</button>':'')+'</div>'
+  +'<input type="file" accept="image/*" capture="environment" id="file-take-photo" class="hidden">'
+  +'<input type="file" accept="image/*" id="file-gal-photo" class="hidden"></div>';
+}
+function bucketFormHTML(){
+  return '<div class="form"><button class="back" id="backBtn">← Back</button><h1>'+(bucketForm.id?'Edit Bucket':'Add Bucket')+'</h1>'
+  +'<div><label>Bucket Name</label><input id="b-name" maxlength="120" value="'+esc(bucketForm.name)+'"></div>'
+  +'<div><label>Location</label><input id="b-loc" maxlength="120" placeholder="Where is this bucket?" value="'+esc(bucketForm.location)+'"></div>'
+  +genericPhotoField(bucketForm,'Bucket Photo')
+  +'<button class="save" id="saveBucketBtn" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save')+'</button></div>';
+}
+function itemFormHTML(){
+  return '<div class="form"><button class="back" id="backBtn">← Back</button><h1>'+(itemForm.id?'Edit Item':'Add Item')+'</h1>'
+  +'<div><label>Item Name</label><input id="i-name" maxlength="120" value="'+esc(itemForm.name)+'"></div>'
+  +'<div><label>Category</label><input id="i-cat" list="bcatList" maxlength="120" placeholder="Type category" value="'+esc(itemForm.category)+'">'
+  +'<datalist id="bcatList">'+bucketCats().map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist></div>'
+  +'<div><label>Quantity</label><input id="i-qty" type="number" min="0" inputmode="numeric" value="'+esc(itemForm.quantity)+'"></div>'
+  +genericPhotoField(itemForm,'Item Photo')
+  +'<button class="save" id="saveItemBtn" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save')+'</button></div>';
+}
+function bucketMoveHTML(){
+  const i=bucketItems.find(x=>x.id===view.itemId),b=buckets.find(x=>x.id===view.bucketId);
+  if(!i)return '<div class="detail"><button class="back" id="backBtn">← Back</button><div class="empty">No items</div></div>';
+  const isIn=view.type==='in';
+  return '<div class="form"><button class="back" id="backBtn">← Back</button><h1>'+(isIn?'Stock In':'Stock Out')+'</h1>'
+  +'<div class="bucketstat" style="margin-top:0">'+esc(i.name)+(b?' · 🪣 '+esc(b.name):'')+' · Qty '+Math.max(0,Number(i.quantity)||0)+'</div>'
+  +'<div><label>Quantity</label><input id="mv-qty" type="number" min="1" inputmode="numeric" value="'+esc(moveForm.quantity)+'"></div>'
+  +'<div><label>Date</label><input id="mv-date" type="date" value="'+esc(moveForm.date)+'"></div>'
+  +'<div><label>'+(isIn?'From Whom':'To Whom')+'</label><input id="mv-person" maxlength="120" value="'+esc(moveForm.person)+'"></div>'
+  +'<button class="save" id="saveMoveBtn" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save')+'</button></div>';
+}
+function bucketHistoryHTML(){
+  const i=bucketItems.find(x=>x.id===view.itemId),b=buckets.find(x=>x.id===view.bucketId);
+  if(!i)return '<div class="detail"><button class="back" id="backBtn">← Back</button><div class="empty">No items</div></div>';
+  const hist=bucketMovements.filter(m=>m.itemId===i.id)
+    .sort((a,c)=>((c.ts||0)-(a.ts||0))||String(c.date||'').localeCompare(String(a.date||''))||String(c.createdAt||'').localeCompare(String(a.createdAt||'')));
+  let h='<div class="detail"><button class="back" id="backBtn">← Back</button>'
+  +'<div class="titlerow"><h1>'+esc(i.name)+'</h1></div>'
+  +(b?'<div class="bigloc">🪣 '+esc(b.name)+(b.location?' · 📍 '+esc(b.location):'')+'</div>':'')
+  +'<div class="bucketstat" style="margin-top:0">Qty '+Math.max(0,Number(i.quantity)||0)+'</div>'
+  +'<h2 style="margin:8px 0 0">History</h2>';
+  if(!hist.length)h+='<div style="font-weight:700;color:var(--dim)">No history</div>';
+  else h+=hist.map(m=>'<div class="histcard"><div class="histrow"><span class="person">'+esc(m.person||'')+'</span>'
+    +'<span class="badge" style="background:'+(m.type==='in'?'var(--green6)':'var(--orange)')+'">'+(m.type==='in'?'Stock In':'Stock Out')+'</span></div>'
+    +'<div class="histline">Quantity: '+(m.type==='in'?'+':'−')+Math.max(0,Number(m.quantity)||0)+'</div>'
+    +'<div class="histdate">'+fmtDate(m.date)+'</div></div>').join('');
+  return h+'</div>';
+}
+function readBucketForm(){bucketForm.name=$('b-name').value;bucketForm.location=$('b-loc').value}
+function readItemForm(){itemForm.name=$('i-name').value;itemForm.category=$('i-cat').value;itemForm.quantity=$('i-qty').value}
+function bindGenericPhoto(obj,readFn){
+  const take=$('takePhoto'),gal=$('galPhoto'),rem=$('removePhoto');
+  if(take)take.onclick=()=>$('file-take-photo').click();
+  if(gal)gal.onclick=()=>$('file-gal-photo').click();
+  if(rem)rem.onclick=()=>{readFn();obj.photoPreview='';obj.photoBlob=null;obj.photoUrl='';obj.photoRemoved=true;render()};
+  ['take','gal'].forEach(t=>{const inp=$('file-'+t+'-photo');if(inp)inp.onchange=async()=>{const f=inp.files[0];if(!f)return;readFn();const blob=await shrink(f);obj.photoBlob=blob;obj.photoPreview=URL.createObjectURL(blob);obj.photoRemoved=false;render()}});
 }
 function photoField(key,label){
   const url=form[key+'Preview']||form[key+'Url']||'';
@@ -272,6 +421,25 @@ function bind(){
   document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{error='';confirmDelete=false;giveForm=null;returnForm=null;go({kind:'detail',id:b.dataset.tool})});
   const tt=$('tabTools');if(tt)tt.onclick=()=>{if(pageOf(view)!=='tools'){error='';go(lastTools)}};
   const tm=$('tabMachines');if(tm)tm.onclick=()=>{if(pageOf(view)!=='machines'){error='';go(lastMachines)}};
+  const tb=$('tabBuckets');if(tb)tb.onclick=()=>{if(pageOf(view)!=='buckets'){error='';go(lastBuckets)}};
+  document.querySelectorAll('[data-openbucket]').forEach(b=>b.onclick=()=>{error='';confirmDeleteBucket=null;confirmDeleteItem=null;go({kind:'bucketDetail',id:b.dataset.openbucket})});
+  const bs=$('bucketSearch');if(bs)bs.oninput=()=>{bucketSearch=bs.value;const pos=bs.selectionStart;render();const n=$('bucketSearch');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
+  document.querySelectorAll('[data-bcatchip]').forEach(b=>b.onclick=()=>{bucketCat=b.dataset.bcatchip;render()});
+  const abb=$('addBucketBtn');if(abb)abb.onclick=()=>{error='';bucketForm={id:null,name:'',location:'',photoUrl:'',photoPreview:'',photoBlob:null,photoRemoved:false};go({kind:'bucketForm'})};
+  const ebb=$('editBucketBtn');if(ebb)ebb.onclick=()=>{const b=buckets.find(x=>x.id===view.id);if(!b)return;error='';bucketForm={id:b.id,name:b.name||'',location:b.location||'',photoUrl:b.photoUrl||'',photoPreview:'',photoBlob:null,photoRemoved:false};go({kind:'bucketForm'})};
+  const dbb=$('delBucketBtn');if(dbb)dbb.onclick=()=>{confirmDeleteBucket=view.id;render()};
+  const cdb=$('cancelDelBucket');if(cdb)cdb.onclick=()=>{confirmDeleteBucket=null;render()};
+  const cfdb=$('confirmDelBucket');if(cfdb)cfdb.onclick=deleteBucket;
+  const aib=$('addItemBtn');if(aib)aib.onclick=()=>{error='';itemForm={id:null,bucketId:view.id,name:'',category:'',quantity:'1',photoUrl:'',photoPreview:'',photoBlob:null,photoRemoved:false};go({kind:'itemForm',bucketId:view.id})};
+  document.querySelectorAll('[data-edititem]').forEach(b=>b.onclick=()=>{const i=bucketItems.find(x=>x.id===b.dataset.edititem);if(!i)return;error='';itemForm={id:i.id,bucketId:i.bucketId,name:i.name||'',category:i.category||'',quantity:String(Math.max(0,Number(i.quantity)||0)),photoUrl:i.photoUrl||'',photoPreview:'',photoBlob:null,photoRemoved:false};go({kind:'itemForm',bucketId:i.bucketId})});
+  document.querySelectorAll('[data-delitem]').forEach(b=>b.onclick=()=>{confirmDeleteItem=b.dataset.delitem;render()});
+  const cdi=$('cancelDelItem');if(cdi)cdi.onclick=()=>{confirmDeleteItem=null;render()};
+  document.querySelectorAll('[data-confirmdelitem]').forEach(b=>b.onclick=()=>deleteItem(b.dataset.confirmdelitem));
+  document.querySelectorAll('[data-bmove]').forEach(b=>b.onclick=()=>{error='';moveForm={quantity:'1',date:todayStr(),person:''};go({kind:'bucketMove',bucketId:view.id,itemId:b.dataset.item,type:b.dataset.bmove})});
+  document.querySelectorAll('[data-bhist]').forEach(b=>b.onclick=()=>{error='';go({kind:'bucketHistory',bucketId:view.id,itemId:b.dataset.bhist})});
+  if(view.kind==='bucketForm'){bindGenericPhoto(bucketForm,readBucketForm);$('saveBucketBtn').onclick=saveBucket}
+  if(view.kind==='itemForm'){bindGenericPhoto(itemForm,readItemForm);$('saveItemBtn').onclick=saveItem}
+  if(view.kind==='bucketMove'){$('saveMoveBtn').onclick=saveBucketMove}
   const amb=$('addMachineBtn');if(amb)amb.onclick=()=>{error='';machineForm={id:null,name:'',username:'',password:''};go({kind:'machineForm'})};
   document.querySelectorAll('[data-showmachine]').forEach(b=>b.onclick=()=>{const id=b.dataset.showmachine;shownMachineId=(shownMachineId===id?null:id);render()});
   document.querySelectorAll('[data-editmachine]').forEach(b=>b.onclick=()=>{const m=machines.find(x=>x.id===b.dataset.editmachine);if(!m)return;error='';machineForm={id:m.id,name:m.name||'',username:m.username||'',password:m.password||''};go({kind:'machineForm'})});
@@ -384,6 +552,74 @@ async function deleteTool(){
     saving=false;confirmDelete=false;popTo('list');
   }catch(e){saving=false;confirmDelete=false;error='Delete failed';render()}
 }
+
+async function saveBucket(){
+  readBucketForm();error='';
+  if(!bucketForm.name.trim()){error='Bucket Name is required';render();return}
+  saving=true;render();
+  try{
+    let photoUrl=bucketForm.photoUrl||'';
+    if(bucketForm.photoBlob)photoUrl=await blobToDataUrl(bucketForm.photoBlob);
+    else if(bucketForm.photoRemoved)photoUrl='';
+    const data={name:bucketForm.name.trim().slice(0,120),location:bucketForm.location.trim().slice(0,120),photoUrl,updatedAt:new Date().toISOString()};
+    if(bucketForm.id)await FB.updateDoc(FB.doc(db,basePath()+'/buckets',bucketForm.id),data);
+    else{data.createdAt=new Date().toISOString();await FB.addDoc(FB.collection(db,basePath()+'/buckets'),data)}
+    const wasEdit=!!bucketForm.id;saving=false;bucketForm=null;popTo(wasEdit?'bucketDetail':'buckets');
+  }catch(e){saving=false;error=e.message||'Save failed';render()}
+}
+async function saveItem(){
+  readItemForm();error='';
+  if(!itemForm.name.trim()){error='Item Name is required';render();return}
+  let qty=parseInt(itemForm.quantity,10);if(isNaN(qty)||qty<0)qty=0;qty=Math.min(qty,100000);
+  saving=true;render();
+  try{
+    let photoUrl=itemForm.photoUrl||'';
+    if(itemForm.photoBlob)photoUrl=await blobToDataUrl(itemForm.photoBlob);
+    else if(itemForm.photoRemoved)photoUrl='';
+    const data={bucketId:itemForm.bucketId,name:itemForm.name.trim().slice(0,120),category:itemForm.category.trim().slice(0,120),quantity:qty,photoUrl,updatedAt:new Date().toISOString()};
+    if(itemForm.id)await FB.updateDoc(FB.doc(db,basePath()+'/bucketItems',itemForm.id),data);
+    else{data.createdAt=new Date().toISOString();await FB.addDoc(FB.collection(db,basePath()+'/bucketItems'),data)}
+    saving=false;itemForm=null;popTo('bucketDetail');
+  }catch(e){saving=false;error=e.message||'Save failed';render()}
+}
+async function saveBucketMove(){
+  const i=bucketItems.find(x=>x.id===view.itemId),b=buckets.find(x=>x.id===view.bucketId);if(!i)return;
+  moveForm.quantity=$('mv-qty').value;moveForm.date=$('mv-date').value;moveForm.person=$('mv-person').value;error='';
+  let qty=parseInt(moveForm.quantity,10);if(isNaN(qty)||qty<1)qty=1;qty=Math.min(qty,100000);
+  const cur=Math.max(0,Number(i.quantity)||0),isIn=view.type==='in';
+  if(!isIn&&qty>cur){error='Only '+cur+' in stock';render();return}
+  saving=true;render();
+  try{
+    const batch=FB.writeBatch(db);
+    batch.update(FB.doc(db,basePath()+'/bucketItems',i.id),{quantity:isIn?cur+qty:cur-qty,updatedAt:new Date().toISOString()});
+    const now=new Date();
+    batch.set(FB.doc(FB.collection(db,basePath()+'/bucketMovements')),{bucketId:view.bucketId,itemId:i.id,name:i.name,bucketName:b?b.name:'',type:view.type,quantity:qty,person:moveForm.person.trim().slice(0,120),date:moveForm.date||todayStr(),ts:now.getTime(),createdAt:now.toISOString()});
+    await batch.commit();
+    saving=false;moveForm=null;popTo('bucketDetail');
+  }catch(e){saving=false;error=e.message||'Save failed';render()}
+}
+async function deleteBucket(){
+  const b=buckets.find(x=>x.id===view.id);if(!b)return;
+  saving=true;render();
+  try{
+    const batch=FB.writeBatch(db);
+    bucketMovements.filter(m=>m.bucketId===b.id).forEach(m=>batch.delete(FB.doc(db,basePath()+'/bucketMovements',m.id)));
+    itemsOf(b.id).forEach(i=>batch.delete(FB.doc(db,basePath()+'/bucketItems',i.id)));
+    batch.delete(FB.doc(db,basePath()+'/buckets',b.id));
+    await batch.commit();
+    saving=false;confirmDeleteBucket=null;popTo('buckets');
+  }catch(e){saving=false;confirmDeleteBucket=null;error='Delete failed';render()}
+}
+async function deleteItem(id){
+  saving=true;render();
+  try{
+    const batch=FB.writeBatch(db);
+    bucketMovements.filter(m=>m.itemId===id).forEach(m=>batch.delete(FB.doc(db,basePath()+'/bucketMovements',m.id)));
+    batch.delete(FB.doc(db,basePath()+'/bucketItems',id));
+    await batch.commit();
+    saving=false;confirmDeleteItem=null;render();
+  }catch(e){saving=false;confirmDeleteItem=null;error='Delete failed';render()}
+}
 async function saveMachine(){
   machineForm.name=$('m-name').value;machineForm.username=$('m-user').value;machineForm.password=$('m-pass').value;error='';
   if(!machineForm.name.trim()){error='Machine Name is required';render();return}
@@ -416,8 +652,11 @@ async function loadFirebase(){
       unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/tools'),snap=>{tools=snap.docs.map(d=>({id:d.id,...d.data()}));loaded.tools=true;render()},fail));
       unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/givings'),snap=>{givings=snap.docs.map(d=>({id:d.id,...d.data()}));loaded.givings=true;render()},fail));
       unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/machines'),snap=>{machines=snap.docs.map(d=>({id:d.id,...d.data()}));loaded.machines=true;if(view.kind==='machines'||view.kind==='machineForm')render()},()=>{}));
+      unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/buckets'),snap=>{buckets=snap.docs.map(d=>({id:d.id,...d.data()}));loaded.buckets=true;render()},()=>{}));
+      unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/bucketItems'),snap=>{bucketItems=snap.docs.map(d=>({id:d.id,...d.data()}));loaded.bucketItems=true;render()},()=>{}));
+      unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/bucketMovements'),snap=>{bucketMovements=snap.docs.map(d=>({id:d.id,...d.data()}));loaded.bucketMovements=true;if(view.kind==='bucketHistory')render()},()=>{}));
       unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/locations'),snap=>{locations=snap.docs.map(d=>({id:d.id,...d.data()}));if(view.kind!=='form')render()},()=>{}));
-    }else{uid=null;tools=[];locations=[];givings=[];machines=[];shownMachineId=null;lastTools={kind:'list'};lastMachines={kind:'machines'};stack=[{kind:'list'}];view=stack[0];giveForm=null;returnForm=null;machineForm=null;confirmDelete=false;confirmDeleteMachine=null;error='';$('mainView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginStatus').textContent=''}
+    }else{uid=null;tools=[];locations=[];givings=[];machines=[];buckets=[];bucketItems=[];bucketMovements=[];bucketForm=null;itemForm=null;moveForm=null;bucketSearch='';bucketCat='All';confirmDeleteBucket=null;confirmDeleteItem=null;shownMachineId=null;lastTools={kind:'list'};lastMachines={kind:'machines'};lastBuckets={kind:'buckets'};stack=[{kind:'list'}];view=stack[0];giveForm=null;returnForm=null;machineForm=null;confirmDelete=false;confirmDeleteMachine=null;error='';$('mainView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginStatus').textContent=''}
   });
 }
 $('loginBtn').onclick=async()=>{
